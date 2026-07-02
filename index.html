@@ -209,7 +209,7 @@
             
             <!-- Sidebar Navigasi (Kiri) -->
             <aside class="w-full md:w-1/4 lg:w-1/5 flex flex-col gap-4">
-                <div class="bg-white rounded-xl shadow-md p-4 flex-1 flex flex-col">
+                <div class="bg-white rounded-xl shadow-md p-4 flex-1 flex flex-col overflow-hidden">
                     <h3 class="text-gray-700 font-bold mb-4 border-b pb-2">Navigasi Soal</h3>
                     
                     <!-- Timer di Sidebar untuk Desktop -->
@@ -283,11 +283,11 @@
                 <p class="mt-1">Setelah melanjutkan ke sesi Uraian, jawaban Pilihan Ganda Anda akan <strong>DIKUNCI</strong> dan tidak dapat diubah lagi. Pastikan semua soal Pilihan Ganda sudah terjawab.</p>
             </div>
             <div class="flex justify-center gap-4">
-                <!-- Tombol Kembali Cek (Diperbaiki) -->
+                <!-- Tombol Kembali Cek -->
                 <button id="cancel-continue-btn" class="bg-gray-200 text-gray-700 font-bold py-3 px-8 rounded-lg hover:bg-gray-300 shadow transition">Kembali Cek</button>
                 <button id="continue-uraian-btn" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-blue-700 shadow transition">Kunci & Lanjut Uraian</button>
             </div>
-            <div class="mt-4">
+             <div class="mt-4">
                <button id="finish-early-btn" class="text-red-500 hover:text-red-700 font-medium text-sm underline">Selesaikan Ujian Sekarang</button>
             </div>
         </div>
@@ -836,7 +836,7 @@
         }
         
          function shuffleArray(array) {
-            for (let i = array.length - 1; i > 0; i--) {
+            for (let i = 0; i < array.length - 1; i++) {
                 const j = Math.floor(Math.random() * (i + 1));
                 [array[i], array[j]] = [array[j], array[i]];
             }
@@ -1431,6 +1431,27 @@
 
         finishEarlyBtn.addEventListener('click', showResults);
         restartBtn.addEventListener('click', () => window.location.reload());
+        
+        // --- IMPROVED FOCUS LOSS DETECTOR (BLUR EVENT) ---
+        // Menambah event listener window blur untuk menangkap jika murid menekan tombol Windows / membuka start menu
+        window.addEventListener('blur', () => {
+             if (isQuizActive) {
+                 playWarningSound();
+                 pauseQuizAndStartCountdown();
+                 
+                 // Update status kecurangan ke Firestore secara instan
+                 if (studentId) {
+                     db.collection('quiz_sessions').doc(studentId).set({ status: 'Beralih Tab' }, { merge: true });
+                     db.collection('cheating_log').add({
+                         name: studentName,
+                         class: studentClass,
+                         timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                         examType: 'Sesi Ujian (Tombol Windows / Hilang Fokus)'
+                     });
+                 }
+             }
+        });
+
         resumeQuizBtn.addEventListener('click', async () => {
             clearInterval(countdownInterval);
             countdownInterval = null;
